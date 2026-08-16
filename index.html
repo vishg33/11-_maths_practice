@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+<meta name="theme-color" content="#1c2b4a" />
+<meta name="description" content="Pick a topic and subtopic, choose how many questions you want, and generate a printable 11+ worksheet with a separate answer key." />
+<title>11+ Topic Worksheets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --ink:#1c2b4a;
+  --ink-soft:#3d4f74;
+  --paper:#eef1f5;
+  --paper-card:#ffffff;
+  --grid-line:#dbe2ea;
+  --amber:#e8a33d;
+  --amber-dark:#c7841f;
+  --teal:#2f7a6f;
+  --teal-soft:#e4f1ee;
+  --danger:#c1543f;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  font-family:'Inter',sans-serif;
+  color:var(--ink);
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--paper);
+  min-height:100vh;
+  padding-bottom:100px;
+}
+h1,h2,h3{font-family:'Fraunces',serif; font-weight:600; margin:0;}
+header.top{
+  padding:28px 20px 20px;
+  max-width:760px;
+  margin:0 auto;
+}
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--teal);
+  font-weight:600;
+  margin-bottom:8px;
+}
+header.top h1{font-size:30px; line-height:1.15; color:var(--ink);}
+header.top p{margin:10px 0 0; color:var(--ink-soft); font-size:15px; line-height:1.5;}
+
+main{max-width:760px; margin:0 auto; padding:0 16px;}
+
+.card{
+  background:var(--paper-card);
+  border-radius:var(--radius);
+  border:1px solid var(--grid-line);
+  padding:18px;
+  margin-bottom:16px;
+  box-shadow:0 1px 2px rgba(28,43,74,.04);
+}
+
+.topic{border-bottom:1px solid var(--grid-line);}
+.topic:last-child{border-bottom:none;}
+.topic-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 4px;
+  cursor:pointer;
+  user-select:none;
+}
+.topic-head h3{font-size:17px;}
+.topic-head .count-pill{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  background:var(--teal-soft);
+  color:var(--teal);
+  border-radius:20px;
+  padding:2px 10px;
+  margin-left:8px;
+  font-weight:600;
+}
+.chevron{
+  width:20px; height:20px; flex-shrink:0;
+  transition:transform .18s ease;
+  color:var(--ink-soft);
+}
+.topic.open .chevron{transform:rotate(180deg);}
+.topic-body{
+  display:none;
+  padding:0 4px 14px 4px;
+}
+.topic.open .topic-body{display:block;}
+.subtopic-row{
+  display:flex; align-items:center; gap:10px;
+  padding:8px 6px;
+  border-radius:8px;
+}
+.subtopic-row:hover{background:var(--paper);}
+.subtopic-row input[type=checkbox]{
+  width:18px; height:18px; accent-color:var(--teal); flex-shrink:0;
+}
+.subtopic-row label{font-size:14.5px; cursor:pointer; flex:1;}
+.topic-actions{display:flex; gap:10px; margin-top:4px;}
+.link-btn{
+  background:none; border:none; color:var(--teal); font-size:12.5px;
+  font-weight:600; cursor:pointer; padding:4px 2px; font-family:'Inter',sans-serif;
+}
+
+.controls-row{display:flex; gap:14px; flex-wrap:wrap;}
+.control{flex:1; min-width:150px;}
+.control label{
+  display:block; font-size:12px; font-weight:600; text-transform:uppercase;
+  letter-spacing:.04em; color:var(--ink-soft); margin-bottom:6px;
+}
+.control input[type=number], .control select{
+  width:100%; padding:10px 12px; border-radius:8px; border:1.5px solid var(--grid-line);
+  font-family:'IBM Plex Mono',monospace; font-size:15px; background:var(--paper); color:var(--ink);
+}
+.diff-btns{display:flex; gap:6px;}
+.diff-btn{
+  flex:1; padding:9px 4px; border-radius:8px; border:1.5px solid var(--grid-line);
+  background:var(--paper); color:var(--ink-soft); font-size:13px; font-weight:600; cursor:pointer;
+  font-family:'Inter',sans-serif;
+}
+.diff-btn.active{background:var(--ink); border-color:var(--ink); color:#fff;}
+
+.generate-btn{
+  width:100%; padding:15px; margin-top:16px; border:none; border-radius:10px;
+  background:var(--amber); color:#2a1c05; font-weight:700; font-size:16px; cursor:pointer;
+  font-family:'Inter',sans-serif; box-shadow:0 2px 0 var(--amber-dark);
+  transition:transform .05s ease;
+}
+.generate-btn:active{transform:translateY(2px); box-shadow:0 0 0 var(--amber-dark);}
+.generate-btn:disabled{opacity:.5; cursor:not-allowed; box-shadow:none;}
+
+.selection-summary{font-size:13px; color:var(--ink-soft); margin-top:10px; line-height:1.5;}
+.selection-summary strong{color:var(--ink);}
+
+.preview-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+.preview-head h2{font-size:18px;}
+.toggle-answers{
+  font-size:12.5px; font-weight:600; color:var(--teal); background:var(--teal-soft);
+  border:none; border-radius:20px; padding:6px 12px; cursor:pointer; font-family:'Inter',sans-serif;
+}
+.q-item{
+  border-bottom:1px dashed var(--grid-line);
+  padding:12px 2px;
+  display:flex; gap:12px;
+}
+.q-item:last-child{border-bottom:none;}
+.q-num{
+  font-family:'IBM Plex Mono',monospace; color:var(--amber-dark); font-weight:600; font-size:13px;
+  flex-shrink:0; width:28px; padding-top:2px;
+}
+.q-body{flex:1;}
+.q-tag{
+  font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--teal); text-transform:uppercase;
+  letter-spacing:.03em; margin-bottom:3px; display:block;
+}
+.q-text{font-size:14.5px; line-height:1.5;}
+.q-answer{
+  font-size:13.5px; color:var(--teal); margin-top:5px; font-family:'IBM Plex Mono',monospace;
+  display:none;
+}
+.q-answer.show{display:block;}
+
+.download-row{display:flex; gap:10px; margin-top:16px;}
+.dl-btn{
+  flex:1; padding:13px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer;
+  font-family:'Inter',sans-serif; border:1.5px solid var(--ink);
+}
+.dl-btn.primary{background:var(--ink); color:#fff;}
+.dl-btn.secondary{background:transparent; color:var(--ink);}
+
+.empty-state{
+  text-align:center; padding:30px 16px; color:var(--ink-soft); font-size:14px;
+}
+
+footer{
+  max-width:760px; margin:24px auto 0; padding:0 16px 30px;
+  font-size:12px; color:var(--ink-soft); text-align:center;
+}
+@media (max-width:480px){
+  header.top h1{font-size:25px;}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="eyebrow">Buckinghamshire 11+ GL Prep</div>
+  <h1>Topic Worksheet Generator</h1>
+  <p>Choose a topic and subtopic — like Ratio and Proportion — set how many questions you want, then download a question sheet and a separate answer key as PDFs.</p>
+</header>
+
+<main>
+
+  <section class="card" id="topicCard">
+    <h2 style="font-size:16px; margin-bottom:6px;">1. Pick topics &amp; subtopics</h2>
+    <div id="topicList"></div>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:16px; margin-bottom:14px;">2. Set up the worksheet</h2>
+    <div class="controls-row">
+      <div class="control">
+        <label for="questionCount">Number of questions</label>
+        <input type="number" id="questionCount" min="4" max="60" value="20" step="2" />
+      </div>
+      <div class="control">
+        <label>Difficulty</label>
+        <div class="diff-btns" id="diffBtns">
+          <button class="diff-btn" data-diff="easy">Easy</button>
+          <button class="diff-btn active" data-diff="medium">Medium</button>
+          <button class="diff-btn" data-diff="hard">Hard</button>
+        </div>
+      </div>
+    </div>
+    <div class="selection-summary" id="selectionSummary">No subtopics selected yet.</div>
+    <button class="generate-btn" id="generateBtn" disabled>Generate worksheet</button>
+  </section>
+
+  <section class="card" id="previewCard" style="display:none;">
+    <div class="preview-head">
+      <h2>Preview</h2>
+      <button class="toggle-answers" id="toggleAnswers">Show answers</button>
+    </div>
+    <div id="previewList"></div>
+    <div class="download-row">
+      <button class="dl-btn primary" id="downloadQuestions">Download questions PDF</button>
+      <button class="dl-btn secondary" id="downloadAnswers">Download answer key PDF</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>Every worksheet is freshly randomised — generate as many as you like. Bookmark this page for quick access on any device.</footer>
+
+<script>
+/* ============================================================
+   11+ Topic Worksheet Generator — question engine
+   Every function returns { q: "question text", a: "answer text" }
+   diff is one of 'easy' | 'medium' | 'hard'
+   ============================================================ */
+
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function choice(arr) { return arr[randInt(0, arr.length - 1)]; }
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+function lcm(a, b) { return Math.abs(a * b) / gcd(a, b); }
+function simplifyRatio(a, b) { const g = gcd(a, b); return [a / g, b / g]; }
+function round2(n) { return Math.round(n * 100) / 100; }
+
+/* ---------- 1. Number & Place Value ---------- */
+
+function genAddSub(diff) {
+  const ranges = { easy: [10, 99], medium: [100, 999], hard: [1000, 9999] };
+  const [lo, hi] = ranges[diff];
+  const a = randInt(lo, hi), b = randInt(lo, hi);
+  if (choice(['+', '-']) === '+') {
+    return { q: `${a} + ${b} = ?`, a: String(a + b) };
+  }
+  const hi2 = Math.max(a, b), lo2 = Math.min(a, b);
+  return { q: `${hi2} \u2212 ${lo2} = ?`, a: String(hi2 - lo2) };
+}
+
+function genMultDiv(diff) {
+  const ranges = { easy: [2, 12], medium: [2, 20], hard: [6, 25] };
+  const [lo, hi] = ranges[diff];
+  if (choice(['x', 'div']) === 'x') {
+    const a = randInt(lo, hi), b = randInt(2, 12);
+    return { q: `${a} \u00d7 ${b} = ?`, a: String(a * b) };
+  }
+  const b = randInt(2, 12), ans = randInt(lo, hi);
+  return { q: `${b * ans} \u00f7 ${b} = ?`, a: String(ans) };
+}
+
+function genFactors(diff) {
+  const type = choice(['factors', 'multiples', 'prime']);
+  const ranges = { easy: [12, 40], medium: [24, 80], hard: [36, 120] };
+  const [lo, hi] = ranges[diff];
+  const n = randInt(lo, hi);
+  if (type === 'factors') {
+    const factors = [];
+    for (let i = 1; i <= n; i++) if (n % i === 0) factors.push(i);
+    return { q: `List all the factors of ${n}.`, a: factors.join(', ') };
+  }
+  if (type === 'multiples') {
+    const mults = [1, 2, 3, 4, 5].map(i => n * i);
+    return { q: `Write the first 5 multiples of ${n}.`, a: mults.join(', ') };
+  }
+  const isPrime = x => { if (x < 2) return false; for (let i = 2; i * i <= x; i++) if (x % i === 0) return false; return true; };
+  return { q: `Is ${n} a prime number? Explain your answer.`, a: isPrime(n) ? `Yes \u2014 its only factors are 1 and ${n}.` : `No \u2014 ${n} has factors other than 1 and itself.` };
+}
+
+function genBodmas(diff) {
+  const ranges = { easy: [2, 10], medium: [2, 15], hard: [2, 20] };
+  const [lo, hi] = ranges[diff];
+  const a = randInt(lo, hi), b = randInt(lo, hi), c = randInt(2, 9), d = randInt(2, 9);
+  const forms = diff === 'easy'
+    ? [`${a} + ${b} \u00d7 ${c}`, `(${a} + ${b}) \u00d7 ${c}`]
+    : [`${a} + ${b} \u00d7 ${c} \u2212 ${d}`, `(${a} + ${b}) \u00d7 ${c} \u2212 ${d}`, `${a} \u00d7 (${b} \u2212 ${Math.min(c, b - 1 > 0 ? b - 1 : 1)}) + ${d}`];
+  const expr = choice(forms);
+  const safe = expr.replace(/\u00d7/g, '*').replace(/\u2212/g, '-');
+  let ans;
+  try { ans = Function('"use strict";return (' + safe + ')')(); } catch (e) { ans = '?'; }
+  return { q: `${expr} = ?`, a: String(ans) };
+}
+
+function genRounding(diff) {
+  const ranges = { easy: [10, 999], medium: [1000, 99999], hard: [10000, 999999] };
+  const [lo, hi] = ranges[diff];
+  const n = randInt(lo, hi);
+  const place = choice(diff === 'easy' ? [10, 100] : diff === 'medium' ? [10, 100, 1000] : [100, 1000, 10000]);
+  return { q: `Round ${n} to the nearest ${place}.`, a: String(Math.round(n / place) * place) };
+}
+
+/* ---------- 2. Fractions, Decimals & Percentages ---------- */
+
+function genFractionOps(diff) {
+  const range = diff === 'easy' ? [2, 10] : diff === 'medium' ? [2, 12] : [2, 15];
+  const d1 = randInt(...range), d2 = randInt(...range);
+  const n1 = randInt(1, d1 - 1), n2 = randInt(1, d2 - 1);
+  const op = choice(['+', '\u2212']);
+  const cd = lcm(d1, d2);
+  const nn1 = n1 * (cd / d1), nn2 = n2 * (cd / d2);
+  let num;
+  if (op === '+') num = nn1 + nn2;
+  else { const hi = Math.max(nn1, nn2), lo = Math.min(nn1, nn2); num = hi - lo; }
+  const [sn, sd] = simplifyRatio(num, cd);
+  return { q: `${n1}/${d1} ${op} ${n2}/${d2} = ?  (simplify your answer)`, a: `${sn}/${sd}` };
+}
+
+function genDecimalOps(diff) {
+  const dp = diff === 'easy' ? 1 : 2;
+  const cap = diff === 'easy' ? 200 : diff === 'medium' ? 2000 : 9999;
+  const a = randInt(10, cap) / Math.pow(10, dp);
+  const b = randInt(10, cap) / Math.pow(10, dp);
+  const op = choice(['+', '\u2212', '\u00d7']);
+  let x = a, y = b, ans;
+  if (op === '+') ans = a + b;
+  else if (op === '\u2212') { x = Math.max(a, b); y = Math.min(a, b); ans = x - y; }
+  else ans = a * b;
+  return { q: `${x} ${op} ${y} = ?`, a: String(round2(ans)) };
+}
+
+function genPercentages(diff) {
+  const pct = diff === 'easy' ? choice([10, 20, 25, 50]) : diff === 'medium' ? choice([15, 30, 35, 60, 70, 75]) : choice([12, 17.5, 45, 65, 85]);
+  const amount = diff === 'easy' ? randInt(10, 100) : diff === 'medium' ? randInt(20, 500) : randInt(50, 2000);
+  return { q: `Find ${pct}% of ${amount}.`, a: String(round2(amount * pct / 100)) };
+}
+
+function genConvertFDP(diff) {
+  const simple = [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [1, 10], [1, 8], [3, 8], [1, 20], [1, 25]];
+  const [n, d] = choice(simple);
+  const dec = n / d, pct = dec * 100;
+  if (choice([0, 1]) === 0) {
+    return { q: `Write ${n}/${d} as a decimal and as a percentage.`, a: `${dec} and ${pct}%` };
+  }
+  return { q: `Write ${dec} as a fraction in its simplest form.`, a: `${n}/${d}` };
+}
+
+/* ---------- 3. Ratio and Proportion ---------- */
+
+function genSimplifyRatio(diff) {
+  const range = diff === 'easy' ? [2, 20] : diff === 'medium' ? [2, 60] : [2, 150];
+  const a = randInt(...range), b = randInt(...range);
+  const [sa, sb] = simplifyRatio(a, b);
+  return { q: `Simplify the ratio ${a} : ${b}`, a: `${sa} : ${sb}` };
+}
+
+function genShareRatio(diff) {
+  const parts = diff === 'hard' ? 3 : 2;
+  const ratioParts = Array.from({ length: parts }, () => randInt(1, diff === 'easy' ? 6 : 10));
+  const totalParts = ratioParts.reduce((s, x) => s + x, 0);
+  const perPart = randInt(diff === 'easy' ? 2 : 3, diff === 'easy' ? 10 : 20);
+  const total = totalParts * perPart;
+  const shares = ratioParts.map(p => p * perPart);
+  return {
+    q: `Share \u00a3${total} in the ratio ${ratioParts.join(' : ')}.`,
+    a: shares.map((s, i) => `Part ${i + 1} = \u00a3${s}`).join(', ')
+  };
+}
+
+function genProportion(diff) {
+  const items = choice(['pens', 'apples', 'tickets', 'metres of ribbon', 'litres of paint']);
+  const unitPrice = diff === 'easy' ? randInt(1, 10) : diff === 'medium' ? randInt(2, 20) : round2(randInt(3, 50) / 2);
+  const baseQty = choice([2, 3, 4, 5]);
+  const baseCost = round2(unitPrice * baseQty);
+  const askQty = diff === 'easy' ? randInt(6, 12) : diff === 'medium' ? randInt(6, 30) : randInt(6, 60);
+  return { q: `${baseQty} ${items} cost \u00a3${baseCost}. How much would ${askQty} ${items} cost?`, a: `\u00a3${round2(unitPrice * askQty)}` };
+}
+
+function genScale(diff) {
+  const scale = choice(diff === 'easy' ? [1, 2, 5, 10] : diff === 'medium' ? [20, 25, 50] : [100, 200, 250]);
+  const mapDist = randInt(2, diff === 'easy' ? 10 : diff === 'medium' ? 20 : 15);
+  const realCm = mapDist * scale;
+  return { q: `On a map with scale 1 : ${scale}, a distance measures ${mapDist} cm. What is the real distance in metres?`, a: `${round2(realCm / 100)} m` };
+}
+
+/* ---------- 4. Algebra ---------- */
+
+function genEquations(diff) {
+  const x = randInt(1, diff === 'easy' ? 10 : diff === 'medium' ? 20 : 30);
+  const a = randInt(2, diff === 'easy' ? 5 : diff === 'medium' ? 9 : 12);
+  const b = randInt(1, diff === 'easy' ? 10 : 20);
+  if (choice([0, 1]) === 0) {
+    return { q: `Solve: ${a}x + ${b} = ${a * x + b}`, a: `x = ${x}` };
+  }
+  return { q: `Solve: ${a}x \u2212 ${b} = ${a * x - b}`, a: `x = ${x}` };
+}
+
+function genSequences(diff) {
+  const start = randInt(1, diff === 'easy' ? 10 : 20);
+  const step = randInt(2, diff === 'easy' ? 5 : diff === 'medium' ? 9 : 12);
+  const terms = Array.from({ length: 5 }, (_, i) => start + step * i);
+  if (diff === 'easy') {
+    return { q: `Here is a sequence: ${terms.slice(0, 4).join(', ')}, ... . What is the next term?`, a: String(terms[4]) };
+  }
+  const n = randInt(8, 15);
+  return { q: `A sequence begins ${terms.slice(0, 3).join(', ')}, ... and increases by ${step} each time. What is the ${n}th term?`, a: String(start + step * (n - 1)) };
+}
+
+function genSubstitution(diff) {
+  const x = randInt(1, diff === 'easy' ? 10 : 15), y = randInt(1, diff === 'easy' ? 10 : 15);
+  const options = diff === 'easy'
+    ? [[`3x + 2`, 3 * x + 2], [`x + y`, x + y]]
+    : diff === 'medium'
+    ? [[`2x + 3y`, 2 * x + 3 * y], [`x\u00b2 + y`, x * x + y]]
+    : [[`3x\u00b2 \u2212 y`, 3 * x * x - y], [`2(x + y)`, 2 * (x + y)]];
+  const [expr, val] = choice(options);
+  return { q: `If x = ${x} and y = ${y}, find the value of ${expr}.`, a: String(val) };
+}
+
+/* ---------- 5. Geometry & Angles ---------- */
+
+function genAngles(diff) {
+  const type = choice(['line', 'point', 'triangle']);
+  if (type === 'line') {
+    const a = randInt(20, 160);
+    return { q: `Two angles on a straight line are ${a}\u00b0 and x\u00b0. Find x.`, a: `${180 - a}\u00b0` };
+  }
+  if (type === 'point') {
+    const a = randInt(60, 180), b = randInt(40, 120);
+    return { q: `Three angles around a point are ${a}\u00b0, ${b}\u00b0 and x\u00b0. Find x.`, a: `${360 - a - b}\u00b0` };
+  }
+  const a = randInt(30, 100), b = randInt(30, 100);
+  return { q: `A triangle has angles of ${a}\u00b0 and ${b}\u00b0. Find the third angle.`, a: `${180 - a - b}\u00b0` };
+}
+
+function genShapeProps(diff) {
+  const qs = [
+    { q: 'How many sides does a hexagon have?', a: '6' },
+    { q: 'How many sides does a pentagon have?', a: '5' },
+    { q: 'How many lines of symmetry does a square have?', a: '4' },
+    { q: 'What is the sum of the interior angles of a triangle?', a: '180\u00b0' },
+    { q: 'What is the sum of the interior angles of a quadrilateral?', a: '360\u00b0' },
+    { q: 'How many vertices does a hexagon have?', a: '6' },
+    { q: 'Name a quadrilateral with exactly one pair of parallel sides.', a: 'Trapezium' },
+    { q: 'How many faces does a cube have?', a: '6' },
+    { q: 'How many edges does a cuboid have?', a: '12' },
+    { q: 'How many lines of symmetry does a regular pentagon have?', a: '5' },
+  ];
+  return choice(qs);
+}
+
+function genCoordinates(diff) {
+  const range = diff === 'easy' ? 6 : diff === 'medium' ? 10 : 15;
+  const x = randInt(-range, range), y = randInt(-range, range);
+  const axis = choice(['x-axis', 'y-axis']);
+  const rx = axis === 'x-axis' ? x : -x;
+  const ry = axis === 'x-axis' ? -y : y;
+  return { q: `Point A is at (${x}, ${y}). What are the coordinates of A after a reflection in the ${axis}?`, a: `(${rx}, ${ry})` };
+}
+
+/* ---------- 6. Area, Perimeter & Volume ---------- */
+
+function genAreaPerimeter(diff) {
+  const l = randInt(diff === 'easy' ? 2 : 5, diff === 'easy' ? 12 : diff === 'medium' ? 25 : 40);
+  const w = randInt(diff === 'easy' ? 2 : 3, diff === 'easy' ? 10 : diff === 'medium' ? 20 : 35);
+  if (choice([0, 1]) === 0) {
+    return { q: `A rectangle has length ${l} cm and width ${w} cm. Find its area.`, a: `${l * w} cm\u00b2` };
+  }
+  return { q: `A rectangle has length ${l} cm and width ${w} cm. Find its perimeter.`, a: `${2 * (l + w)} cm` };
+}
+
+function genCompoundShapes(diff) {
+  const L = randInt(8, 20), W = randInt(6, 16);
+  const l = randInt(2, Math.floor(L / 2)), w = randInt(2, Math.floor(W / 2));
+  return { q: `An L-shaped room is formed by cutting a ${l} cm \u00d7 ${w} cm rectangle from the corner of a ${L} cm \u00d7 ${W} cm rectangle. Find the remaining area.`, a: `${L * W - l * w} cm\u00b2` };
+}
+
+function genVolume(diff) {
+  const cap = diff === 'easy' ? 10 : diff === 'medium' ? 15 : 25;
+  const l = randInt(2, cap), w = randInt(2, cap), h = randInt(2, cap);
+  return { q: `Find the volume of a cuboid with length ${l} cm, width ${w} cm and height ${h} cm.`, a: `${l * w * h} cm\u00b3` };
+}
+
+/* ---------- 7. Statistics & Data ---------- */
+
+function genStats(diff) {
+  const count = diff === 'easy' ? 5 : diff === 'medium' ? 7 : 9;
+  const maxV = diff === 'easy' ? 20 : diff === 'medium' ? 50 : 100;
+  const nums = Array.from({ length: count }, () => randInt(1, maxV));
+  const stat = choice(['mean', 'median', 'mode', 'range']);
+  const sorted = [...nums].sort((a, b) => a - b);
+  let ans;
+  if (stat === 'mean') ans = round2(nums.reduce((s, x) => s + x, 0) / count);
+  else if (stat === 'median') ans = count % 2 ? sorted[(count - 1) / 2] : round2((sorted[count / 2 - 1] + sorted[count / 2]) / 2);
+  else if (stat === 'mode') {
+    const freq = {}; nums.forEach(n => freq[n] = (freq[n] || 0) + 1);
+    const maxFreq = Math.max(...Object.values(freq));
+    ans = maxFreq > 1 ? Object.keys(freq).filter(k => freq[k] === maxFreq).join(', ') : 'No mode';
+  } else ans = sorted[sorted.length - 1] - sorted[0];
+  return { q: `Find the ${stat} of this set of numbers: ${nums.join(', ')}`, a: String(ans) };
+}
+
+function genProbability(diff) {
+  const total = diff === 'easy' ? randInt(6, 10) : diff === 'medium' ? randInt(10, 20) : randInt(15, 30);
+  const favourable = randInt(1, total - 1);
+  const [sf, st] = simplifyRatio(favourable, total);
+  const color = choice(['red', 'blue', 'green', 'yellow']);
+  return { q: `A bag contains ${total} counters, of which ${favourable} are ${color}. What is the probability of picking a ${color} counter at random? (Give your answer as a fraction in its simplest form.)`, a: `${sf}/${st}` };
+}
+
+/* ---------- 8. Units, Time & Money ---------- */
+
+function genTime(diff) {
+  const startH = randInt(0, 23), startM = choice([0, 15, 30, 45]);
+  const durMin = diff === 'easy' ? choice([15, 30, 45, 60]) : diff === 'medium' ? randInt(20, 150) : randInt(30, 300);
+  const totalStart = startH * 60 + startM;
+  const totalEnd = (totalStart + durMin) % 1440;
+  const fmt = (h, m) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  return { q: `A train departs at ${fmt(startH, startM)} and the journey takes ${durMin} minutes. What time does it arrive?`, a: fmt(Math.floor(totalEnd / 60), totalEnd % 60) };
+}
+
+function genMoney(diff) {
+  const price = randInt(diff === 'easy' ? 1 : 5, diff === 'easy' ? 20 : diff === 'medium' ? 100 : 500);
+  const qty = randInt(2, diff === 'easy' ? 5 : diff === 'medium' ? 12 : 20);
+  const total = price * qty;
+  const paid = total + randInt(diff === 'easy' ? 5 : 20, diff === 'easy' ? 20 : diff === 'medium' ? 60 : 200);
+  return { q: `${qty} items cost \u00a3${price} each. If you pay with \u00a3${paid}, how much change do you receive?`, a: `\u00a3${paid - total}` };
+}
+
+function genConversions(diff) {
+  const conversions = [
+    { from: 'cm', to: 'm', factor: 0.01, range: [50, 2000] },
+    { from: 'm', to: 'km', factor: 0.001, range: [500, 9000] },
+    { from: 'g', to: 'kg', factor: 0.001, range: [500, 9000] },
+    { from: 'ml', to: 'l', factor: 0.001, range: [500, 9000] },
+    { from: 'mm', to: 'cm', factor: 0.1, range: [20, 900] },
+  ];
+  const c = choice(conversions);
+  const value = randInt(...c.range);
+  return { q: `Convert ${value} ${c.from} to ${c.to}.`, a: `${round2(value * c.factor)} ${c.to}` };
+}
+
+/* ---------- 9. Worded / Multi-step Problems ---------- */
+
+function genWordProblems(diff) {
+  const templates = [
+    () => {
+      const bx = randInt(10, diff === 'easy' ? 50 : diff === 'medium' ? 200 : 500);
+      const b = randInt(2, diff === 'easy' ? 5 : 12);
+      const c = randInt(5, diff === 'easy' ? 20 : 50);
+      return { q: `Sam buys ${b} boxes of pencils with ${bx} pencils in each box. He gives away ${c} pencils. How many pencils does he have left?`, a: String(bx * b - c) };
+    },
+    () => {
+      const speed = randInt(diff === 'easy' ? 10 : 30, diff === 'easy' ? 40 : diff === 'medium' ? 80 : 120);
+      const time = randInt(2, diff === 'easy' ? 4 : 8);
+      return { q: `A car travels at ${speed} km/h for ${time} hours. How far does it travel?`, a: `${speed * time} km` };
+    },
+    () => {
+      const people = choice([2, 3, 4, 5]);
+      let total = randInt(diff === 'easy' ? 20 : 100, diff === 'easy' ? 80 : diff === 'medium' ? 400 : 1000);
+      if (total % people !== 0) total += (people - (total % people));
+      return { q: `\u00a3${total} is shared equally between ${people} people. How much does each person receive?`, a: `\u00a3${total / people}` };
+    },
+  ];
+  return choice(templates)();
+}
+
+/* ---------- Topic tree ---------- */
+
+const TOPIC_TREE = [
+  { id: 'number', name: 'Number & Place Value', subtopics: [
+    { id: 'add-sub', name: 'Addition & Subtraction', gen: genAddSub },
+    { id: 'mult-div', name: 'Multiplication & Division', gen: genMultDiv },
+    { id: 'factors', name: 'Factors, Multiples & Primes', gen: genFactors },
+    { id: 'bodmas', name: 'Order of Operations (BODMAS)', gen: genBodmas },
+    { id: 'rounding', name: 'Rounding & Estimation', gen: genRounding },
+  ]},
+  { id: 'fdp', name: 'Fractions, Decimals & Percentages', subtopics: [
+    { id: 'fraction-ops', name: 'Fraction Operations', gen: genFractionOps },
+    { id: 'decimal-ops', name: 'Decimal Operations', gen: genDecimalOps },
+    { id: 'percentages', name: 'Percentages of Amounts', gen: genPercentages },
+    { id: 'convert-fdp', name: 'Converting Fractions / Decimals / %', gen: genConvertFDP },
+  ]},
+  { id: 'ratio', name: 'Ratio and Proportion', subtopics: [
+    { id: 'simplify-ratio', name: 'Simplifying Ratios', gen: genSimplifyRatio },
+    { id: 'share-ratio', name: 'Sharing an Amount in a Ratio', gen: genShareRatio },
+    { id: 'direct-proportion', name: 'Direct Proportion', gen: genProportion },
+    { id: 'scale', name: 'Scale Drawings & Maps', gen: genScale },
+  ]},
+  { id: 'algebra', name: 'Algebra & Sequences', subtopics: [
+    { id: 'equations', name: 'Solving Simple Equations', gen: genEquations },
+    { id: 'sequences', name: 'Sequences & nth Term', gen: genSequences },
+    { id: 'substitution', name: 'Substitution', gen: genSubstitution },
+  ]},
+  { id: 'geometry', name: 'Geometry & Angles', subtopics: [
+    { id: 'angles', name: 'Angle Facts', gen: genAngles },
+    { id: 'shape-props', name: 'Properties of Shapes', gen: genShapeProps },
+    { id: 'coordinates', name: 'Coordinates & Reflection', gen: genCoordinates },
+  ]},
+  { id: 'measures', name: 'Area, Perimeter & Volume', subtopics: [
+    { id: 'area-perimeter', name: 'Area & Perimeter of Rectangles', gen: genAreaPerimeter },
+    { id: 'compound-shapes', name: 'Compound (L-Shaped) Areas', gen: genCompoundShapes },
+    { id: 'volume', name: 'Volume of Cuboids', gen: genVolume },
+  ]},
+  { id: 'stats', name: 'Statistics & Probability', subtopics: [
+    { id: 'averages', name: 'Mean, Median, Mode & Range', gen: genStats },
+    { id: 'probability', name: 'Probability Basics', gen: genProbability },
+  ]},
+  { id: 'units', name: 'Units, Time & Money', subtopics: [
+    { id: 'time', name: 'Time Problems', gen: genTime },
+    { id: 'money', name: 'Money Problems', gen: genMoney },
+    { id: 'conversions', name: 'Metric Conversions', gen: genConversions },
+  ]},
+  { id: 'worded', name: 'Worded / Multi-step Problems', subtopics: [
+    { id: 'word-problems', name: 'Mixed Two-Step Word Problems', gen: genWordProblems },
+  ]},
+];
+
+</script>
+<script>
+/* ============================================================
+   11+ Topic Worksheet Generator — UI & PDF export
+   ============================================================ */
+
+const CHEVRON = '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+
+let currentDifficulty = 'medium';
+let currentWorksheet = []; // [{topicName, subName, q, a}]
+let answersVisible = false;
+
+const topicListEl = document.getElementById('topicList');
+const selectionSummaryEl = document.getElementById('selectionSummary');
+const generateBtn = document.getElementById('generateBtn');
+const previewCard = document.getElementById('previewCard');
+const previewListEl = document.getElementById('previewList');
+const toggleAnswersBtn = document.getElementById('toggleAnswers');
+const questionCountInput = document.getElementById('questionCount');
+
+/* ---------- Build topic tree UI ---------- */
+
+function buildTopicTree() {
+  TOPIC_TREE.forEach((topic, idx) => {
+    const topicEl = document.createElement('div');
+    topicEl.className = 'topic';
+    topicEl.dataset.topicId = topic.id;
+
+    const head = document.createElement('div');
+    head.className = 'topic-head';
+    head.innerHTML = `<h3>${topic.name} <span class="count-pill" id="pill-${topic.id}">0/${topic.subtopics.length}</span></h3>${CHEVRON}`;
+    head.addEventListener('click', () => topicEl.classList.toggle('open'));
+
+    const body = document.createElement('div');
+    body.className = 'topic-body';
+
+    const actions = document.createElement('div');
+    actions.className = 'topic-actions';
+    const selAllBtn = document.createElement('button');
+    selAllBtn.className = 'link-btn'; selAllBtn.textContent = 'Select all';
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'link-btn'; clearBtn.textContent = 'Clear';
+    actions.appendChild(selAllBtn); actions.appendChild(clearBtn);
+    body.appendChild(actions);
+
+    topic.subtopics.forEach(sub => {
+      const row = document.createElement('div');
+      row.className = 'subtopic-row';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.id = `chk-${topic.id}-${sub.id}`;
+      cb.dataset.topicId = topic.id;
+      cb.dataset.subId = sub.id;
+      cb.addEventListener('change', onSelectionChange);
+      const label = document.createElement('label');
+      label.htmlFor = cb.id;
+      label.textContent = sub.name;
+      row.appendChild(cb); row.appendChild(label);
+      body.appendChild(row);
+    });
+
+    selAllBtn.addEventListener('click', () => {
+      body.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
+      onSelectionChange();
+    });
+    clearBtn.addEventListener('click', () => {
+      body.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+      onSelectionChange();
+    });
+
+    topicEl.appendChild(head);
+    topicEl.appendChild(body);
+    topicListEl.appendChild(topicEl);
+
+    if (idx === 2) topicEl.classList.add('open'); // open Ratio and Proportion by default as the example topic
+  });
+}
+
+function getSelectedSubtopics() {
+  const selected = [];
+  TOPIC_TREE.forEach(topic => {
+    topic.subtopics.forEach(sub => {
+      const cb = document.getElementById(`chk-${topic.id}-${sub.id}`);
+      if (cb && cb.checked) selected.push({ topicName: topic.name, topicId: topic.id, sub });
+    });
+  });
+  return selected;
+}
+
+function onSelectionChange() {
+  TOPIC_TREE.forEach(topic => {
+    const checkedCount = topic.subtopics.filter(sub => {
+      const cb = document.getElementById(`chk-${topic.id}-${sub.id}`);
+      return cb && cb.checked;
+    }).length;
+    document.getElementById(`pill-${topic.id}`).textContent = `${checkedCount}/${topic.subtopics.length}`;
+  });
+
+  const selected = getSelectedSubtopics();
+  if (selected.length === 0) {
+    selectionSummaryEl.innerHTML = 'No subtopics selected yet.';
+    generateBtn.disabled = true;
+  } else {
+    const names = selected.map(s => s.sub.name);
+    selectionSummaryEl.innerHTML = `<strong>${selected.length}</strong> subtopic${selected.length > 1 ? 's' : ''} selected: ${names.join(', ')}`;
+    generateBtn.disabled = false;
+  }
+}
+
+/* ---------- Difficulty buttons ---------- */
+
+document.getElementById('diffBtns').addEventListener('click', e => {
+  const btn = e.target.closest('.diff-btn');
+  if (!btn) return;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentDifficulty = btn.dataset.diff;
+});
+
+/* ---------- Generate worksheet ---------- */
+
+function buildWorksheet(selected, totalCount, difficulty) {
+  const items = [];
+  let i = 0;
+  while (items.length < totalCount) {
+    const entry = selected[i % selected.length];
+    const diff = difficulty === 'mixed' ? ['easy', 'medium', 'hard'][Math.floor(Math.random() * 3)] : difficulty;
+    const result = entry.sub.gen(diff);
+    items.push({ topicName: entry.topicName, subName: entry.sub.name, q: result.q, a: result.a });
+    i++;
+  }
+  return items;
+}
+
+generateBtn.addEventListener('click', () => {
+  const selected = getSelectedSubtopics();
+  if (!selected.length) return;
+  let count = parseInt(questionCountInput.value, 10);
+  if (!count || count < 4) count = 4;
+  if (count > 60) count = 60;
+  questionCountInput.value = count;
+
+  currentWorksheet = buildWorksheet(selected, count, currentDifficulty);
+  answersVisible = false;
+  toggleAnswersBtn.textContent = 'Show answers';
+  renderPreview();
+  previewCard.style.display = 'block';
+  previewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+function renderPreview() {
+  previewListEl.innerHTML = '';
+  currentWorksheet.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'q-item';
+    row.innerHTML = `
+      <div class="q-num">${idx + 1}.</div>
+      <div class="q-body">
+        <span class="q-tag">${item.topicName} — ${item.subName}</span>
+        <div class="q-text">${item.q}</div>
+        <div class="q-answer ${answersVisible ? 'show' : ''}">Answer: ${item.a}</div>
+      </div>`;
+    previewListEl.appendChild(row);
+  });
+}
+
+toggleAnswersBtn.addEventListener('click', () => {
+  answersVisible = !answersVisible;
+  toggleAnswersBtn.textContent = answersVisible ? 'Hide answers' : 'Show answers';
+  document.querySelectorAll('.q-answer').forEach(el => el.classList.toggle('show', answersVisible));
+});
+
+/* ---------- PDF export ---------- */
+
+function todayStr() {
+  return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function makePdfHeader(doc, title, subtitle) {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  doc.setFillColor(28, 43, 74);
+  doc.rect(0, 0, pageWidth, 26, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(15);
+  doc.text(title, 14, 12);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.text(subtitle, 14, 19);
+
+  doc.setTextColor(28, 43, 74);
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  let y = 35;
+  doc.text('Name: ______________________________', 14, y);
+  doc.text('Date: ' + todayStr(), 130, y);
+  y += 7;
+  doc.text('Score: _______ / ' + currentWorksheet.length, 14, y);
+  doc.text('Time taken: _______ mins', 130, y);
+  return y + 10;
+}
+
+function downloadPdf({ withAnswers }) {
+  if (!currentWorksheet.length) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const maxWidth = pageWidth - marginX * 2;
+
+  let y = makePdfHeader(
+    doc,
+    withAnswers ? '11+ Topic Worksheet — Answer Key' : '11+ Topic Worksheet',
+    `${currentWorksheet.length} questions · ${currentDifficulty[0].toUpperCase()}${currentDifficulty.slice(1)} difficulty`
+  );
+
+  doc.setDrawColor(219, 226, 234);
+
+  currentWorksheet.forEach((item, idx) => {
+    // estimate block height first to decide on page break
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10.5);
+    const qLines = doc.splitTextToSize(`${idx + 1}. ${item.q}`, maxWidth - 4);
+    let blockHeight = qLines.length * 5 + 6; // tag + question
+    if (withAnswers) blockHeight += 6;
+    else blockHeight += 14; // working space for question-only sheet
+
+    if (y + blockHeight > pageHeight - 15) {
+      doc.addPage();
+      y = 20;
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(47, 122, 111);
+    doc.text(`${item.topicName.toUpperCase()} \u2014 ${item.subName.toUpperCase()}`, marginX, y);
+    y += 4.5;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10.5);
+    doc.setTextColor(28, 43, 74);
+    doc.text(qLines, marginX, y);
+    y += qLines.length * 5;
+
+    if (withAnswers) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(200, 90, 40);
+      doc.text(`Answer: ${item.a}`, marginX, y + 1);
+      y += 8;
+    } else {
+      doc.setDrawColor(219, 226, 234);
+      doc.line(marginX, y + 6, pageWidth - marginX, y + 6);
+      doc.line(marginX, y + 12, pageWidth - marginX, y + 12);
+      y += 16;
+    }
+  });
+
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let p = 1; p <= pageCount; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(150, 158, 175);
+    doc.text(`Page ${p} of ${pageCount}`, pageWidth - marginX - 18, pageHeight - 8);
+    doc.text('11+ Topic Worksheet Generator', marginX, pageHeight - 8);
+  }
+
+  const suffix = withAnswers ? 'answers' : 'questions';
+  const filename = `11plus-worksheet-${suffix}-${Date.now()}.pdf`;
+  // Sandbox-safe download: try data URI first (works in restricted iframes), blob as fallback
+  try {
+    const dataUri = doc.output('datauristring');
+    const link = document.createElement('a');
+    link.href = dataUri;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } catch (e) {
+    try {
+      const blob = doc.output('blob');
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (e2) {
+      alert('PDF download was blocked by the browser. Please try again or use a different browser.');
+    }
+  }
+}
+
+document.getElementById('downloadQuestions').addEventListener('click', () => downloadPdf({ withAnswers: false }));
+document.getElementById('downloadAnswers').addEventListener('click', () => downloadPdf({ withAnswers: true }));
+
+/* ---------- Init ---------- */
+
+buildTopicTree();
+onSelectionChange();
+
+</script>
+</body>
+</html>
